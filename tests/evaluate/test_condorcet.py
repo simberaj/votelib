@@ -151,6 +151,34 @@ def test_condorcet_winner(vote_set_name):
         assert len(schwartz) != 1
 
 
+# Markus Schulze, The Schulze Method of Voting, examples 1, 2 and 5.
+# https://arxiv.org/abs/1804.02973 (sections 3.1, 3.2 and 3.5)
+@pytest.mark.parametrize(('rankings', 'preferences', 'winner'), [
+    pytest.param(
+        {'ACDB': 8, 'BADC': 2, 'CDBA': 4, 'DBAC': 4, 'DCBA': 3},
+        ['AB', 'AC', 'CB', 'DA', 'DB', 'DC'], 'D', id='example-1',
+    ),
+    pytest.param(
+        {'ACDB': 3, 'BACD': 9, 'CDAB': 8, 'DABC': 5, 'DBCA': 5},
+        ['BA', 'CA', 'CB', 'CD', 'DA', 'DB'], 'C', id='example-2',
+    ),
+    pytest.param(
+        {'ABCD': 12, 'ADBC': 6, 'BCDA': 9, 'CDAB': 15, 'DBAC': 21},
+        ['AC', 'BC', 'DA', 'DB', 'DC'], 'D', id='example-5-tied-a-b',
+    ),
+])
+def test_schulze_examples(rankings, preferences, winner):
+    votes = {tuple(order): count for order, count in rankings.items()}
+    pairs = votelib.convert.RankedToCondorcetVotes().convert(votes)
+    evaluator = votelib.evaluate.condorcet.Schulze()
+    paths = evaluator.widest_paths(pairs)
+    # Check the full strict preference relation, including missing tied pairs.
+    assert set(votelib.evaluate.condorcet.pairwise_wins(paths)) == {
+        tuple(pair) for pair in preferences
+    }
+    assert evaluator.evaluate(pairs) == [winner]
+
+
 @pytest.fixture(scope='module')
 def smith_schwartz_test_votes_big():
     pairwise_vote_matrix = [
